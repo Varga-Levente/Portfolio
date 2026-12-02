@@ -8,6 +8,10 @@ const { site, getMeta, getJsonLd } = require("../src/seo/meta");
 const buildDir = path.join(__dirname, "..", "build");
 const template = fs.readFileSync(path.join(buildDir, "index.html"), "utf8");
 
+// AbuseIPDB badge: added after the HTML minifier, so the snippet stays byte-for-byte as given. Hidden on the page.
+const badge = fs.readFileSync(path.join(__dirname, "..", "src", "seo", "abuseipdb-badge.html"), "utf8");
+const withBadge = (html) => html.replace("</body>", () => `<div hidden>\n${badge}</div></body>`);
+
 const escape = (value) =>
 	String(value)
 		.replace(/&/g, "&amp;")
@@ -39,7 +43,7 @@ function outputFile(pagePath) {
 for (const page of site.pages) {
 	const html = template.replace(/<title>[\s\S]*?<\/title>/, () => renderHead(page.path));
 	if (html === template) throw new Error("No <title> found in build/index.html");
-	fs.writeFileSync(path.join(buildDir, outputFile(page.path)), html);
+	fs.writeFileSync(path.join(buildDir, outputFile(page.path)), page.path === "/" ? withBadge(html) : html);
 }
 
 // The SPA still loads here and shows its 404 page for unknown routes.
